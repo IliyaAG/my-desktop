@@ -140,160 +140,7 @@ install_ansible() {
     return 1
 }
 
-# ---------------------------------------------------------------------------
-# Ansible Roles
-# ---------------------------------------------------------------------------
 line
-
-Title "INSTALL ANSIBLE ROLES"
-
-ROLES_REPO="https://github.com/iliyaag/ansible.git"
-ROLES_DIR="$HOME/ansible/roles"
-
-if Confirm "Do you want to install Ansible roles?" "Install"; then
-
-    if ! command -v git > /dev/null 2>&1; then
-        Error "Git is not installed."
-    fi
-
-    Info "Fetching available Ansible roles..."
-
-    TMP_DIR="$(mktemp -d)" \
-        || Error "Failed to create temporary directory"
-
-    (
-        trap 'rm -rf "$TMP_DIR"' EXIT
-
-        git clone \
-            --depth=1 \
-            --filter=blob:none \
-            --sparse \
-            "$ROLES_REPO" \
-            "$TMP_DIR/repo" \
-            || Error "Failed to clone Ansible repository"
-
-        ROLE_LIST=$(git -C "$TMP_DIR/repo" \
-            ls-tree -d --name-only HEAD:roles) \
-            || Error "Failed to fetch available roles"
-
-        if [[ -z "$ROLE_LIST" ]]; then
-            Error "No Ansible roles found."
-        fi
-
-        mapfile -t AVAILABLE_ROLES <<< "$ROLE_LIST"
-
-        Success "Available Ansible roles retrieved"
-
-        line
-
-        Info "Select the Ansible roles you want to install"
-        Info "Use SPACE to select, ENTER to confirm"
-
-        SELECTED_ROLES=$(printf '%s\n' "${AVAILABLE_ROLES[@]}" |
-            gum choose \
-                --no-limit \
-                --header "Select Ansible roles to install" \
-                --header.foreground="$PRIMARY" \
-                --cursor.foreground="$SECONDARY" \
-                --selected.foreground="$SUCCESS" \
-                --cursor "❯ " \
-                --selected-prefix "◉ " \
-                --unselected-prefix "○ ") || SELECTED_ROLES=""
-
-        if [[ -z "$SELECTED_ROLES" ]]; then
-            Warning "No roles selected. Skipping installation."
-            exit 0
-        fi
-
-        mapfile -t ROLES <<< "$SELECTED_ROLES"
-
-        ROLE_PATHS=()
-
-        for ROLE in "${ROLES[@]}"; do
-            ROLE_PATHS+=("roles/$ROLE")
-        done
-
-        line
-
-        Info "Downloading selected roles..."
-
-        git -C "$TMP_DIR/repo" sparse-checkout set \
-            "${ROLE_PATHS[@]}" \
-            || Error "Failed to download selected roles"
-
-        Success "Selected roles downloaded successfully"
-
-        mkdir -p "$ROLES_DIR"
-
-        INSTALLED=0
-        FAILED=0
-        SKIPPED=0
-
-        for ROLE in "${ROLES[@]}"; do
-
-            TARGET="$ROLES_DIR/$ROLE"
-
-            if [[ -e "$TARGET" || -L "$TARGET" ]]; then
-                if ! Confirm "Role already exists: $ROLE. Replace?" \
-                    "Replace" "Skip"; then
-
-                    Warning "Skipping $ROLE"
-                    ((SKIPPED+=1))
-                    continue
-                fi
-
-                rm -rf "$TARGET"
-            fi
-
-            Info "Installing role: $ROLE"
-
-            if cp -a "$TMP_DIR/repo/roles/$ROLE" "$TARGET"; then
-                Success "$ROLE installed successfully"
-                ((INSTALLED+=1))
-            else
-                Warning "Failed to install $ROLE"
-                ((FAILED+=1))
-            fi
-
-        done
-
-        line
-
-        Title "ANSIBLE ROLES INSTALLATION SUMMARY"
-
-        Success "Installed: $INSTALLED"
-        Info "Skipped: $SKIPPED"
-
-        if ((FAILED > 0)); then
-            Warning "Failed: $FAILED"
-        else
-            Success "Failed: 0"
-        fi
-
-        Info "Roles directory: $ROLES_DIR"
-
-    )
-
-else
-    Info "Skipping Ansible roles installation"
-fi
-
-line
-
-
-
-
-
-
-
-
-
-
-exit 0
-
-
-
-
 
 # ========= Initialization ==========
 Title "INSTALL DEVOPS TOOLS" "Ansible Environment Manager"
@@ -859,3 +706,143 @@ if Confirm "Do you want to install MinIO Client?" "Install"; then
 else
     Info "Skipping MinIO Client installation"
 fi
+
+
+# ---------------------------------------------------------------------------
+# Ansible Roles
+# ---------------------------------------------------------------------------
+
+Title "INSTALL ANSIBLE ROLES"
+
+ROLES_REPO="https://github.com/iliyaag/ansible.git"
+ROLES_DIR="$HOME/ansible/roles"
+
+if Confirm "Do you want to install Ansible roles?" "Install"; then
+
+    if ! command -v git > /dev/null 2>&1; then
+        Error "Git is not installed."
+    fi
+
+    Info "Fetching available Ansible roles..."
+
+    TMP_DIR="$(mktemp -d)" \
+        || Error "Failed to create temporary directory"
+
+    (
+        trap 'rm -rf "$TMP_DIR"' EXIT
+
+        git clone \
+            --depth=1 \
+            --filter=blob:none \
+            --sparse \
+            "$ROLES_REPO" \
+            "$TMP_DIR/repo" \
+            || Error "Failed to clone Ansible repository"
+
+        ROLE_LIST=$(git -C "$TMP_DIR/repo" \
+            ls-tree -d --name-only HEAD:roles) \
+            || Error "Failed to fetch available roles"
+
+        if [[ -z "$ROLE_LIST" ]]; then
+            Error "No Ansible roles found."
+        fi
+
+        mapfile -t AVAILABLE_ROLES <<< "$ROLE_LIST"
+
+        Success "Available Ansible roles retrieved"
+
+        line
+
+        Info "Select the Ansible roles you want to install"
+        Info "Use SPACE to select, ENTER to confirm"
+
+        SELECTED_ROLES=$(printf '%s\n' "${AVAILABLE_ROLES[@]}" |
+            gum choose \
+                --no-limit \
+                --header "Select Ansible roles to install" \
+                --header.foreground="$PRIMARY" \
+                --cursor.foreground="$SECONDARY" \
+                --selected.foreground="$SUCCESS" \
+                --cursor "❯ " \
+                --selected-prefix "◉ " \
+                --unselected-prefix "○ ") || SELECTED_ROLES=""
+
+        if [[ -z "$SELECTED_ROLES" ]]; then
+            Warning "No roles selected. Skipping installation."
+            exit 0
+        fi
+
+        mapfile -t ROLES <<< "$SELECTED_ROLES"
+
+        ROLE_PATHS=()
+
+        for ROLE in "${ROLES[@]}"; do
+            ROLE_PATHS+=("roles/$ROLE")
+        done
+
+        line
+
+        Info "Downloading selected roles..."
+
+        git -C "$TMP_DIR/repo" sparse-checkout set \
+            "${ROLE_PATHS[@]}" \
+            || Error "Failed to download selected roles"
+
+        Success "Selected roles downloaded successfully"
+
+        mkdir -p "$ROLES_DIR"
+
+        INSTALLED=0
+        FAILED=0
+        SKIPPED=0
+
+        for ROLE in "${ROLES[@]}"; do
+
+            TARGET="$ROLES_DIR/$ROLE"
+
+            if [[ -e "$TARGET" || -L "$TARGET" ]]; then
+                if ! Confirm "Role already exists: $ROLE. Replace?" \
+                    "Replace" "Skip"; then
+
+                    Warning "Skipping $ROLE"
+                    ((SKIPPED+=1))
+                    continue
+                fi
+
+                rm -rf "$TARGET"
+            fi
+
+            Info "Installing role: $ROLE"
+
+            if cp -a "$TMP_DIR/repo/roles/$ROLE" "$TARGET"; then
+                Success "$ROLE installed successfully"
+                ((INSTALLED+=1))
+            else
+                Warning "Failed to install $ROLE"
+                ((FAILED+=1))
+            fi
+
+        done
+
+        line
+
+        Title "ANSIBLE ROLES INSTALLATION SUMMARY"
+
+        Success "Installed: $INSTALLED"
+        Info "Skipped: $SKIPPED"
+
+        if ((FAILED > 0)); then
+            Warning "Failed: $FAILED"
+        else
+            Success "Failed: 0"
+        fi
+
+        Info "Roles directory: $ROLES_DIR"
+
+    )
+
+else
+    Info "Skipping Ansible roles installation"
+fi
+
+line
